@@ -1,0 +1,66 @@
+{
+  "eslint.workingDirectories": [
+    {
+      "mode": "auto"
+    }
+  ],
+  // Disable auto-formatting on save
+  "editor.formatOnSave": false,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "never",
+    "source.organizeImports": "never"
+  },
+  // Disable default formatters
+  "[javascript]": {
+    "editor.defaultFormatter": null
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": null
+  },
+  "[json]": {
+    "editor.defaultFormatter": null
+  },
+  "[markdown]": {
+    "editor.defaultFormatter": null
+  },
+  // Ignore linting and TypeScript diagnostics for templates directory
+  "typescript.preferences.includePackageJsonAutoImports": "off",
+  "typescript.suggest.autoImports": false,
+  "eslint.rules.customizations": [
+    {
+      "rule": "*",
+      "severity": "off"
+    }
+  ],
+  "files.exclude": {
+    "**/.git": true,
+    "**/.svn": true,
+    "**/.hg": true,
+    "**/CVS": true,
+    "**/.DS_Store": true,
+    "**/Thumbs.db": true
+  },
+  "files.watcherExclude": {
+    "**/tools/create-boilerplate-package/templates/**": true
+  },
+  "search.exclude": {
+    "**/tools/create-boilerplate-package/templates/**": true
+  },
+  "typescript.preferences.excludePackageJson": {
+    "**/tools/create-boilerplate-package/templates/**": true
+  },
+  "typescript.disableAutomaticTypeAcquisition": true,
+
+  // TypeScript language server optimizations for monorepo
+  "typescript.tsserver.maxTsServerMemory": 8192,
+  "typescript.tsserver.experimental.enableProjectDiagnostics": false,
+
+  // Ignore TypeScript errors in templates (known VSCode path resolution issue)
+  "typescript.tsserver.watchOptions": {
+    "excludeDirectories": ["**/templates/**", "**/node_modules/**", "**/dist/**", "**/coverage/**"]
+  },
+
+  // Additional ignores for better IDE performance
+  "typescript.suggestionActions.enabled": false,
+  "typescript.tsc.autoDetect": "off"
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "DAWLabs Node.js Library JavaScript",
+  "extends": "../../config/tsconfig.node.json",
+  "compilerOptions": {
+    // JavaScript Specific
+    "allowJs": true,
+    "checkJs": false,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    // Override rootDir to point to this package's src directory
+    "rootDir": "."
+  },
+  "include": ["src/**/*"],
+  "exclude": ["tsup.config.ts"]
+}

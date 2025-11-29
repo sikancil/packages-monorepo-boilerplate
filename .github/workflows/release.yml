@@ -1,0 +1,126 @@
+name: Release
+
+# Configure workflow permissions for security and access control
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # Required for OIDC authentication
+
+# Control when workflow runs
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # Allow manual triggering
+
+# Prevent duplicate workflow runs
+concurrency:
+  group: "release"
+  cancel-in-progress: false
+
+jobs:
+  # Job for releasing packages
+  release:
+    name: Release Packages
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      # Checkout repository code
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Setup Node.js environment
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org/"
+
+      # Install dependencies
+      - name: Install dependencies
+        run: |
+          npm install -g pnpm
+          pnpm install --frozen-lockfile
+
+      # Run Oracle Intelligence deployment analysis
+      - name: Oracle Intelligence Analysis
+        id: intelligence
+        run: |
+          echo "🧠 Running Oracle Intelligence Analysis..."
+
+          # Get clean CI-formatted output directly from the command
+          ANALYSIS_OUTPUT=$(node tools/internal-cli/index.js intelligent-analysis --ci-format 2>/dev/null)
+          echo "$ANALYSIS_OUTPUT"
+
+          # Extract package count for GitHub Actions outputs
+          TOTAL_PACKAGES=$(echo "$ANALYSIS_OUTPUT" | grep -c "✅\|⚠️" || echo "0")
+          READY_PACKAGES=$(echo "$ANALYSIS_OUTPUT" | grep -c "✅" || echo "0")
+
+          # Set GitHub Actions outputs (using file-based approach to avoid deprecation warnings)
+          echo "analysis-complete=true" >> $GITHUB_OUTPUT
+          echo "packages-ready=$READY_PACKAGES" >> $GITHUB_OUTPUT
+          echo "total-packages=$TOTAL_PACKAGES" >> $GITHUB_OUTPUT
+
+      # Create Release Pull Request or Publish
+      - name: Create Release Pull Request or Publish
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          publish: pnpm changeset publish
+          commit: "chore: update packages"
+          title: "chore: update packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Display release results
+      - name: Release Results
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          echo "🎉 Packages published successfully!"
+          echo "Published packages:"
+          echo "${{ steps.changesets.outputs.publishedPackages }}"
+
+  # Job for running tests and validation
+  test:
+    name: Test and Validate
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      # Checkout repository code
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Setup Node.js environment
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Install dependencies
+      - name: Install dependencies
+        run: |
+          npm install -g pnpm
+          pnpm install --frozen-lockfile
+
+      # Run tests
+      - name: Run tests
+        run: pnpm test
+
+      # Run linting
+      - name: Run linting
+        run: pnpm lint
+
+      # Build packages
+      - name: Build packages
+        run: pnpm build
+
+      # Validate package configurations
+      - name: Validate packages
+        run: |
+          node tools/internal-cli/index.js verify package-config --json
